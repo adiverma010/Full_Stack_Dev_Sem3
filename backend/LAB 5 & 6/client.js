@@ -1,18 +1,38 @@
-import { MongoClient } from 'mongodb';
+import { MongoClient } from "mongodb";
+import dotenv from "dotenv";
+import { fileURLToPath } from "node:url";
 
-const client = new MongoClient("mongodb+srv://ajitpandey4572_db_user:<db_password>@cluster0.6i6bjvt.mongodb.net/");
+dotenv.config({ path: fileURLToPath(new URL("./.env", import.meta.url)) });
+
+let client;
 
 export async function connectToMongoDB() {
+  const uri = process.env.MONGO_URL;
+  if (!uri) {
+    throw new Error("MONGO_URL must be set in the environment or .env file");
+  }
+
+  if (client) {
+    return client;
+  }
+
+  const newClient = new MongoClient(uri);
   try {
-    await client.connect();
+    await newClient.connect();
+    client = newClient;
     console.log("You successfully connected to MongoDB!");
     return client;
-  } catch (err) {
-    console.dir(err);
+  } catch (error) {
+    await newClient.close().catch(() => {});
+    console.error("MongoDB connection error:", error.message);
+    throw error;
   }
 }
 
-// Call this only when your application terminates
+// Call this only when the application terminates.
 export async function disconnectFromMongoDB() {
-  await client.close();
+  if (client) {
+    await client.close();
+    client = undefined;
+  }
 }

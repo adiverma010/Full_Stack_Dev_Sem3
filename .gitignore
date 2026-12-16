@@ -4,6 +4,7 @@ node_modules/
 # Environment variables & secrets
 .env
 .env.*
+!.env.example
 *.env
 atlas-credentials.env
 

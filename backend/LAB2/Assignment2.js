@@ -1,80 +1,57 @@
-import fs from "node:fs/promises"
+import fs from "node:fs/promises";
+import { pathToFileURL } from "node:url";
 
-const filePath = "userData.json"
+const filePath = new URL("./userData.json", import.meta.url);
 
-async function createFile(data) {
-    try {
-        await fs.writeFile(
-            filePath,
-            JSON.stringify(data, null, 2),
-            "utf8"
-        )
-        console.log("File created successfully")
-    }
-    catch (err) {
-        console.log(err)
-    }
+async function createFile(data, targetPath = filePath) {
+  await fs.writeFile(targetPath, JSON.stringify(data, null, 2), "utf8");
+  console.log("File created successfully");
 }
 
-async function readFile() {
-    try {
-        const content = await fs.readFile(filePath, "utf8")
-        const data = JSON.parse(content)
-        console.log(data)
-        console.log("File read successfully")
-    }
-    catch (err) {
-        console.log(err)
-    }
+async function readFile(targetPath = filePath) {
+  const content = await fs.readFile(targetPath, "utf8");
+  const data = JSON.parse(content);
+  console.log("File read successfully");
+  return data;
 }
 
-async function appendFile(data) {
-    try {
-        const content = await fs.readFile(filePath, "utf8")
-        const existingData = JSON.parse(content)
+async function appendFile(data, targetPath = filePath) {
+  const existingData = await readFile(targetPath);
+  if (!Array.isArray(existingData)) {
+    throw new Error("The JSON file must contain an array before appending.");
+  }
 
-        existingData.push(data)
-
-        await fs.writeFile(
-            filePath,
-            JSON.stringify(existingData, null, 2),
-            "utf8"
-        )
-    }
-    catch (err) {
-        console.log(err)
-    }
+  existingData.push(data);
+  await fs.writeFile(targetPath, JSON.stringify(existingData, null, 2), "utf8");
+  console.log("Data appended successfully");
 }
 
-async function deleteFile() {
-    try {
-        await fs.unlink(filePath)
-        console.log("File deleted successfully")
-    }
-    catch (err) {
-        console.log(err)
-    }
+async function deleteFile(targetPath = filePath) {
+  await fs.unlink(targetPath);
+  console.log("File deleted successfully");
 }
 
-async function run() {
-    await createFile([
-        {
-            name: "AJ",
-            age: 19
-        }
-    ])
+async function run({ targetPath = filePath, deleteAfterDemo = false } = {}) {
+  await createFile([{ name: "AJ", age: 19 }], targetPath);
+  console.log(await readFile(targetPath));
 
-    await readFile()
+  await appendFile({ name: "Anjaneesh", age: 22 }, targetPath);
+  console.log(await readFile(targetPath));
 
-    await appendFile({
-        name: "Anjaneesh",
-        age: 22
-    })
-
-    await readFile()
-
-    await deleteFile()
+  if (deleteAfterDemo) {
+    await deleteFile(targetPath);
+  }
 }
-export default {run}
 
-run()
+const isMain = process.argv[1]
+  && import.meta.url === pathToFileURL(process.argv[1]).href;
+
+if (isMain) {
+  run({ deleteAfterDemo: process.argv.includes("--delete") }).catch((error) => {
+    console.error("JSON file handling demo failed:", error.message);
+    process.exitCode = 1;
+  });
+}
+
+export { run };
+export default { run };

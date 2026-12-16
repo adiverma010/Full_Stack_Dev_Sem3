@@ -1,7 +1,7 @@
 $kind: http-request
 name: New Request
-url: http://0.0.0.0:3000/create
-method: GET
+url: http://localhost:3000/create
+method: POST
 body:
   type: json
   content: |-
